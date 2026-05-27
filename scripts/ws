@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+#
+# ws — workspace launcher for multi-repo Claude Code development.
+#
+# Usage:
+#   ws list                  List available repos
+#   ws <repo>                Set up workspace and emit cd path
+#   ws <repo> --no-cd        Set up only, don't emit cd path
+#   ws status                Show submodule state and current workspace
+#   ws sync                  Pull parent repo and update submodules
+#   ws refresh               Rebuild current workspace's symlinks
+#   ws help                  Show help
+#
+# NOTE: This script cannot change the parent shell's cwd. The companion
+# shell function (installed by bootstrap.sh into ~/.bashrc) reads the
+# 'WS_CD:<path>' line from stdout and runs cd.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CMD="${1:-help}"
+
+# ---- helpers ---------------------------------------------------------------
+
+list_repos() {
+  local found=0
+  for d in "$ROOT/projects"/*/; do
+    [[ -d "$d" ]] || continue
+    found=1
+    local name; name=$(basename "$d")
+    if [[ -d "$ROOT/docs/$name" ]]; then
+      echo "  ✓ $name"
+    else
+      echo "  ✗ $name  (missing docs/$name)"
+    fi
+  done
+  if [[ $found -eq 0 ]]; then
+    echo "  (none — add a submodule under projects/ and a folder under docs/)"
+  fi
+}
+
+current_workspace() {
+  # If cwd is inside workspaces/<repo>/, print <repo>
+  local rel="${PWD#$ROOT/}"
+  if [[ "$rel" == workspaces/* ]]; then
+    echo "${rel#workspaces/}" | cut -d/ -f1
+  fi
+}
+
+print_help() {
+  cat <<EOF
+ws — workspace launcher
+
+USAGE
+  ws list                  List available repos
+  ws <repo>                Set up workspace for <repo> and cd into it
+  ws <repo> --no-cd        Set up only, don't change directory
+  ws status                Show current workspace and submodule state
+  ws sync                  Pull parent repo and update all submodules
+  ws refresh               Rebuild current workspace's symlinks
+  ws help                  Show this help
+
+EXAMPLES
+  ws repo-a                # typical flow: setup + cd
+  ws refresh               # after pulling new shared skills
+
+After 'ws <repo>' completes, launch Claude Code with:  claude
+EOF
+}
+
+# ---- commands --------------------------------------------------------------
+
+case "$CMD" in
+  list|ls)
+    echo "Available workspaces:"
+    list_repos
+    ;;
+
+  status)
+    echo "Workspace root: $ROOT"
+    local_ws=$(current_workspace || true)
+    if [[ -n "${local_ws:-}" ]]; then
+      echo "Current workspace: $local_ws"
+    else
+      echo "Current workspace: (none — cwd is not under workspaces/)"
+    fi
+    echo ""
+    echo "Submodule status:"
+    (cd "$ROOT" && git submodule status) || echo "  (no submodules or not a git repo)"
+    ;;
+
+  sync)
+    echo "→ Pulling parent repo..."
+    git -C "$ROOT" pull --ff-only
+    echo "→ Updating submodules..."
+    git -C "$ROOT" submodule update --init --recursive --remote
+    echo "Done."
+    ;;
+
+  refresh)
+    repo=$(current_workspace || true)
+    if [[ -z "${repo:-}" ]]; then
+      echo "Error: 'ws refresh' must be run from inside a workspaces/<repo>/ directory" >&2
+      exit 1
+    fi
+    "$ROOT/scripts/setup-workspace.sh" "$repo"
+    ;;
+
+  help|-h|--help)
+    print_help
+    ;;
+
+  *)
+    REPO="$CMD"
+    NO_CD="${2:-}"
+
+    # Reject obvious typos / accidental flag-as-repo
+    if [[ "$REPO" == -* ]]; then
+      echo "Error: unknown option '$REPO'. Try 'ws help'." >&2
+      exit 1
+    fi
+
+    if [[ ! -d "$ROOT/projects/$REPO" ]]; then
+      echo "Error: no project '$REPO'." >&2
+      echo "" >&2
+      echo "Available:" >&2
+      list_repos >&2
+      exit 1
+    fi
+
+    "$ROOT/scripts/setup-workspace.sh" "$REPO"
+
+    # Emit cd marker for the shell function (unless --no-cd)
+    if [[ "$NO_CD" != "--no-cd" ]]; then
+      echo "WS_CD:$ROOT/workspaces/$REPO"
+    fi
+    ;;
+esac
