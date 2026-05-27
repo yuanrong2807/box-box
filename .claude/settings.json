@@ -1,0 +1,6 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "bash C:/Users/wangz/Documents/Development/box-box/.claude/scripts/statusline.sh --no-quotes"
+  }
+}
