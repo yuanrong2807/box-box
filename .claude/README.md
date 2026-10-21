@@ -63,9 +63,16 @@ scripts/check-skills.sh
 
 It checks that every locked skill exists, that its frontmatter `name` matches its
 directory, that its content still matches `computedHash`, that the
-`.claude/skills/` mirror agrees, and that every skill referenced via the Skill
-tool (`Skill tool with "x"`) is actually installed — a skill whose dependency is
-missing is a broken skill.
+`.claude/skills/` mirror agrees, that nothing sits in `.agents/skills/` without a
+lock entry (an unlocked skill has no recorded provenance and no drift detection),
+and that every skill a skill calls through the Skill tool is actually installed —
+a skill whose dependency is missing is a broken skill.
+
+That last check reads dependencies off any line mentioning the Skill tool and
+takes every quoted or backticked name on it, because the phrasing varies:
+`grill-me` says `Skill tool with "grilling"`, while `grill-with-docs` says
+`Skill tool twice, for "grilling" and "domain-modeling"`. Don't narrow it back to
+a single sentence shape — the second form was silently missed until it didn't.
 
 To refresh a vendored skill, re-copy it from upstream and update its
 `computedHash` in `skills-lock.json`, then re-run the check.

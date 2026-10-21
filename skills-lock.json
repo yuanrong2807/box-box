@@ -16,12 +16,26 @@
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
       "computedHash": "2c20617f87ec8af6a434859f381b2f061a69b530444e74eb39e78bb016a6d1e2"
     },
+    "domain-modeling": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceVersion": "1.3.1",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "computedHash": "7b925d7b1e341a2eeae33ad68a8a8c0ab889a38ddd22a7598e4c240e5a7556a3"
+    },
     "grill-me": {
       "source": "mattpocock/skills",
       "sourceType": "github",
       "sourceVersion": "1.3.1",
       "skillPath": "skills/productivity/grill-me/SKILL.md",
       "computedHash": "caaf8b8de1684f96e26b28f3c29189db5c89cce4b73e1c93d86164f66ef88637"
+    },
+    "grill-with-docs": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceVersion": "1.3.1",
+      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
+      "computedHash": "7de372c13488f1ee96cc11cd8907b56b6809cc93eef776eeddd37de6b6cbe3fe"
     },
     "grilling": {
       "source": "mattpocock/skills",

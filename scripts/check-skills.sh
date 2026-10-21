@@ -67,10 +67,24 @@ for name in $skills; do
   fi
 done
 
-# 5. no dangling cross-skill dependencies
+# 5. nothing on disk escapes the lock: an unlocked skill has no recorded
+# provenance and no drift detection, so it is silently unverified.
+echo "Checking for unlocked skills"
+for d in .agents/skills/*/; do
+  name=$(basename "$d")
+  if ! printf '%s\n' "$skills" | grep -qxF "$name"; then
+    fail "$name is in .agents/skills but not in $LOCK"
+  fi
+done
+
+# 6. no dangling cross-skill dependencies
 echo "Checking cross-skill dependencies"
-deps=$(grep -rhoE 'Skill tool with [`"]?[a-z][a-z-]*' .agents/skills --include='*.md' 2>/dev/null \
-  | sed -E 's/.*Skill tool with [`"]?//' | sort -u)
+# Skills name their dependencies on any line mentioning the Skill tool, and the
+# phrasing varies ('with "x"', 'twice, for "x" and "y"'), so match the line and
+# then take every quoted or backticked skill-shaped token on it rather than
+# assuming one fixed sentence shape.
+deps=$(grep -rh 'Skill tool' .agents/skills --include='*.md' 2>/dev/null \
+  | grep -oE '[`"][a-z][a-z0-9-]*[`"]' | tr -d '`"' | sort -u)
 for dep in $deps; do
   if [ ! -f ".agents/skills/$dep/SKILL.md" ]; then
     fail "skill '$dep' is referenced via the Skill tool but is not installed"
