@@ -77,7 +77,19 @@ for d in .agents/skills/*/; do
   fi
 done
 
-# 6. no dangling cross-skill dependencies
+# 6. no foreign-runtime descriptors. Upstream ships agents/openai.yaml next to
+# each SKILL.md for OpenAI/Codex; Claude Code reads SKILL.md frontmatter only and
+# never looks at them. They carry nothing SKILL.md doesn't already say
+# (allow_implicit_invocation mirrors disable-model-invocation), so they are dead
+# weight here. Refreshing a skill means re-copying from upstream, which drags
+# them back in silently, hence this check.
+echo "Checking for foreign-runtime descriptors"
+strays=$(find .agents/skills -name 'openai.yaml' 2>/dev/null)
+if [ -n "$strays" ]; then
+  while read -r s; do fail "$s is an OpenAI/Codex descriptor; Claude Code ignores it"; done <<< "$strays"
+fi
+
+# 7. no dangling cross-skill dependencies
 echo "Checking cross-skill dependencies"
 # Skills name their dependencies on any line mentioning the Skill tool, and the
 # phrasing varies ('with "x"', 'twice, for "x" and "y"'), so match the line and

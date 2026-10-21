@@ -74,5 +74,13 @@ takes every quoted or backticked name on it, because the phrasing varies:
 `Skill tool twice, for "grilling" and "domain-modeling"`. Don't narrow it back to
 a single sentence shape — the second form was silently missed until it didn't.
 
-To refresh a vendored skill, re-copy it from upstream and update its
-`computedHash` in `skills-lock.json`, then re-run the check.
+To refresh a vendored skill, re-copy it from upstream, **delete the
+`agents/openai.yaml` it brings with it**, update its `computedHash` in
+`skills-lock.json`, then re-run the check.
+
+That file is an OpenAI/Codex interface descriptor (`display_name`,
+`short_description`, `allow_implicit_invocation`). Claude Code reads `SKILL.md`
+frontmatter only and never looks at it, and it says nothing `SKILL.md` doesn't
+already say — `allow_implicit_invocation: false` is just
+`disable-model-invocation: true`. So it's dead weight in this repo, and the check
+fails if one reappears rather than letting a refresh quietly reintroduce it.
